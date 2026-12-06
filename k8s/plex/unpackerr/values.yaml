@@ -1,0 +1,117 @@
+# https://unpackerr.zip/docs/install/configuration
+# Extracts RAR'd torrent releases (scene groups ship episodes as .rar/.rNN
+# sets) so Sonarr/Radarr Completed Download Handling can auto-import them.
+# Without it those downloads only expose Sample/*.mkv and sit in the queue.
+#
+# Flow: qBittorrent completes -> item sits "completed" in the Starr queue ->
+# Unpackerr (polls every UN_INTERVAL, waits UN_START_DELAY) extracts in place ->
+# Starr imports the extracted .mkv on its next queue check -> Unpackerr deletes
+# ONLY the extracted copy after DELETE_DELAY. DELETE_ORIG stays false so the
+# original archives keep seeding.
+#
+# Usenet is not handled here: SABnzbd unpacks its own downloads.
+replicaCount: 1
+
+image:
+  # golift image is FROM scratch; runs as an arbitrary numeric uid (verified
+  # 1.1.0 as 1001:1001 with a read-only root filesystem).
+  repository: ghcr.io/unpackerr/unpackerr
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+# Run as the media uid/gid so extracted files match what Sonarr/Radarr (PUID
+# 1001) write. No fsGroup: plex-data is huge and an fsGroup triggers a
+# recursive chown walk on mount.
+podSecurityContext:
+  runAsUser: 1001
+  runAsGroup: 1001
+  runAsNonRoot: true
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# Container port only, no Service/Ingress. The web server is kept on solely so
+# the kubelet has something to probe; its UI uses a random per-start password.
+services:
+  - name: http
+    port: 5656
+    protocol: TCP
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 512Mi
+
+env:
+  - name: UN_SONARR_0_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: unpackerr-api-keys
+        key: sonarr
+  - name: UN_RADARR_0_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: unpackerr-api-keys
+        key: radarr
+
+# Config is env-only: no /config mount, so no config file is generated.
+envVars:
+  TZ: America/New_York
+  UN_WEBSERVER_LISTEN_ADDR: "0.0.0.0:5656"
+  UN_INTERVAL: 2m
+  UN_START_DELAY: 1m
+  UN_PARALLEL: 1
+  # Sonarr (handles both tv and anime categories)
+  UN_SONARR_0_URL: http://plex-sonarr-http:8989
+  UN_SONARR_0_PATHS_0: /data/downloads
+  UN_SONARR_0_PROTOCOLS: torrent
+  UN_SONARR_0_DELETE_DELAY: 5m
+  UN_SONARR_0_DELETE_ORIG: "false"
+  # Radarr
+  UN_RADARR_0_URL: http://plex-radarr-http:7878
+  UN_RADARR_0_PATHS_0: /data/downloads
+  UN_RADARR_0_PROTOCOLS: torrent
+  UN_RADARR_0_DELETE_DELAY: 5m
+  UN_RADARR_0_DELETE_ORIG: "false"
+
+# Same mount path as Sonarr/Radarr/qBittorrent so queue output paths resolve
+# without any path mapping.
+persistence:
+  - name: plex-data
+    mountPath: data
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+startupProbe:
+  tcpSocket:
+    port: 5656
+  failureThreshold: 30
+  periodSeconds: 10
+livenessProbe:
+  tcpSocket:
+    port: 5656
+readinessProbe:
+  tcpSocket:
+    port: 5656
