@@ -118,6 +118,29 @@ using it.
 Afterwards, `tcp_bbr` was unloaded. The system default was never changed: the test set BBR on its
 own sockets only.
 
+### 2026-12-06: dual-WAN load balancing (no change)
+
+Idea: spread upload across both gateway links, with port 9 (2.5GbE copper, to the gateway's LAN
+side) as WAN2. UDM set to Load Balancing, WAN1 67% / WAN2 33%. Same test as above, starting
+18:27 UTC:
+
+| Congestion control | Goodput steady | Peak | Retransmits | Single-WAN result |
+|---|---|---|---|---|
+| cubic | 2.28 / 2.31 Gbps | 3.13 | 0.12–0.24% | 2.05–2.17 Gbps |
+| bbr | 4.08 / 3.80 Gbps | 4.51 | 8.9–9.0% | 3.55–3.99 Gbps |
+
+The differences are within run-to-run noise, and loss is unchanged. As expected: UniFi balances
+whole connections (each connection's upload and download stay on one WAN, because NAT requires
+it), and both WANs end at the same gateway and the same 5 Gbps fiber. WAN2 traffic is also NATed
+twice: passthrough gives the public IP only to the port 10 MAC, so the gateway NATs WAN2 traffic
+itself.
+
+`tracepath` can't show which WAN a flow used. Every destination shows `192.168.4.1` →
+`192.168.250.254` (the gateway, which answers from its LAN address even in passthrough) →
+`108.226.204.1`. The exception is 1.1.1.1, which goes out kube05's `ens19` into the VPN VLAN (the
+DHCP-pushed route noted above). Only the UDM's per-WAN graphs show whether WAN2 carried test
+traffic.
+
 ## Next steps
 
 1. ~~**Set UDM port 10 (WAN1) to a fixed 5 GbE.**~~ Not possible: port 10 is SFP+ and only
