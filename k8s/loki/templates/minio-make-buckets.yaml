@@ -1,0 +1,65 @@
+# Ensure the Loki MinIO buckets (chunks, ruler, admin) exist on every ArgoCD sync.
+#
+# The minio subchart creates buckets in a Helm post-install/post-upgrade hook, which
+# ArgoCD maps to PostSync. PostSync only runs after every resource is Healthy, but
+# loki-write never becomes Ready while its buckets are missing (WAL replay flushes fail
+# with NoSuchBucket and the ingester never joins the ring). That deadlocks recovery when
+# the buckets are lost (seen 2026-12-06). This Sync-phase hook runs alongside the main
+# sync instead, reusing the subchart's idempotent `initialize` script (create-if-missing).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loki-minio-make-buckets
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app: minio-make-buckets
+        release: {{ .Release.Name }}
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: minio-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      volumes:
+        - name: etc-path
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: minio-configuration
+          projected:
+            sources:
+              - configMap:
+                  name: {{ .Release.Name }}-minio
+              - secret:
+                  name: {{ .Release.Name }}-minio
+      containers:
+        - name: minio-make-bucket
+          # Same mc image the minio subchart's post-job uses.
+          image: docker.io/pgsty/mc:RELEASE.2026-09-13T00-00-00Z
+          command: ["/bin/sh", "/config/initialize"]
+          env:
+            - name: MINIO_ENDPOINT
+              value: {{ .Release.Name }}-minio
+            - name: MINIO_PORT
+              value: "9000"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: etc-path
+              mountPath: /etc/minio/mc
+            - name: tmp
+              mountPath: /tmp
+            - name: minio-configuration
+              mountPath: /config
+          resources:
+            requests:
+              memory: 128Mi
