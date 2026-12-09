@@ -1,0 +1,58 @@
+# Values for the upstream chart:
+# https://github.com/fluxerapp/fluxer/blob/main/deploy/helm/fluxer/values.yaml
+fluxer:
+  fullnameOverride: fluxer
+  domain: fluxer.drewburr.com
+
+  # Proxy mode (the default when ingress is on): Service is ClusterIP :8080
+  # and ingress-nginx-external terminates TLS. trustedProxies defaults to
+  # private_ranges, which covers the ingress pod CIDR.
+  ingress:
+    enabled: true
+    className: nginx-external
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+      external-dns.kubernetes.io/target: ip.drewburr.com
+      # Upstream-required: default 1m body limit breaks uploads, and the
+      # gateway WebSocket is long-lived.
+      nginx.ingress.kubernetes.io/proxy-body-size: 512m
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    tls:
+      enabled: true
+      secretName: fluxer-ingress
+
+  # Bundled Postgres 17, Meilisearch, NATS and uploads all live on this PVC.
+  # Upstream: never NFS for the database. zfs-nvmeof is xfs (online grow OK),
+  # but the chart treats persistence as install-time only; resizing later is
+  # a manual PVC edit.
+  persistence:
+    size: 50Gi
+    storageClass: zfs-nvmeof
+
+  # Daily DB+files backup to a separate volume (off the data zvol).
+  backup:
+    schedule: daily
+    hour: 3
+    keep: 7
+    persistence:
+      enabled: true
+      size: 20Gi
+      storageClass: zfs-nfs
+
+  # Bundled LiveKit on its own MetalLB IP: 7881/TCP + 7882/UDP.
+  # Public clients need router port-forwards for both to 192.168.4.69.
+  # Public IP is discovered via STUN; set publicIP if that misbehaves.
+  voice:
+    mode: bundled
+    expose: loadBalancer
+    service:
+      annotations:
+        metallb.universe.tf/loadBalancerIPs: 192.168.4.69
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      memory: 3Gi
