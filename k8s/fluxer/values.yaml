@@ -30,7 +30,9 @@ fluxer:
     size: 50Gi
     storageClass: zfs-nvmeof
 
-  # Daily DB+files backup to a separate volume (off the data zvol).
+  # Daily DB+files backup to its own volume. Same pool as the data volume
+  # (sas-pool), so this is not off-box protection; copy backups elsewhere for
+  # that. nvmeof, not NFS, to keep one storage path for the pod.
   backup:
     schedule: daily
     hour: 3
@@ -38,7 +40,7 @@ fluxer:
     persistence:
       enabled: true
       size: 20Gi
-      storageClass: zfs-nfs
+      storageClass: zfs-nvmeof
 
   # Bundled LiveKit on its own MetalLB IP: 7881/TCP + 7882/UDP.
   # Public clients need router port-forwards for both to 192.168.4.69.
