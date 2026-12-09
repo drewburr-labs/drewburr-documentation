@@ -17,7 +17,7 @@ upgrades mean a few minutes of downtime (shutdown grace is 130s).
 | Web/API/WebSocket | Ingress `fluxer.drewburr.com` on `nginx-external` → Service `fluxer:8080` (proxy mode) |
 | Voice (LiveKit) | Service `fluxer-voice`, MetalLB `192.168.4.69`, 7881/TCP + 7882/UDP |
 | Data (DB, search, uploads, generated keys) | StatefulSet PVC, 50Gi `zfs-nvmeof` (xfs) |
-| Backups | Daily at 03:00, keep 7, on a 20Gi `zfs-nfs` PVC |
+| Backups | Daily at 03:00, keep 7, on a 20Gi `zfs-nvmeof` PVC (same pool as data: not off-box) |
 
 Runs as uid/gid 65532, non-root, read-only root FS, all caps dropped. Proxy
 mode needs no sysctls or hostPorts.
