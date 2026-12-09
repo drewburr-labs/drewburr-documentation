@@ -9,6 +9,11 @@ argocd:
       controller.sharding.algorithm: round-robin
     cm:
       resource.exclusions: ""
+    secret:
+      # Resolved from the argocd-github-webhook Secret (ESO, templates/); see
+      # templates/github-webhook-externalsecret.yaml. Receiver is exposed via
+      # templates/github-webhook-ingress.yaml.
+      githubSecret: "$argocd-github-webhook:secret"
 
   redis-ha:
     enabled: true
