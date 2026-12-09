@@ -1,0 +1,12 @@
+---
+apiVersion: v2
+name: fluxer
+description: Fluxer chat (text, voice, video) via the official one-pod chart
+type: application
+version: 0.1.0
+dependencies:
+  - name: fluxer # https://docs.fluxer.com/operator/kubernetes/
+    repository: oci://ghcr.io/fluxerapp/charts
+    # Pinned: upstream ships several releases a day, and `helm rollback`
+    # cannot downgrade the database. Bump deliberately (see README).
+    version: 2026.1209.24640

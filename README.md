@@ -13,6 +13,7 @@ Documentation related to the drewburr.com environment.
 - [spud: CPU boost and cooling (CoolerControl)](spud/cooling/README.md)
 - [qBittorrent over VPN: routing, port forward, UniFi gotchas](k8s/plex/qbittorrent/README.md)
 - [APC UPS monitoring: SNMP exporter, card setup and gotchas](k8s/apc-ups-exporter/README.md)
+- [Fluxer chat: one-pod deploy, voice port-forwards, upgrade caveats](k8s/fluxer/README.md)
 
 ## Environment Overview
 
