@@ -28,7 +28,7 @@ craftycontroller:
       accessModes:
         - ReadWriteOnce
       mountPath: /crafty/servers
-      requests: 50Gi
+      requests: 80Gi
       storageClassName: zfs-nvmeof
     crafty-backups:
       enabled: true
