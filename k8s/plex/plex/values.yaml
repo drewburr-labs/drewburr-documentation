@@ -132,7 +132,7 @@ persistence:
     mountPath: config
     accessModes:
       - ReadWriteOnce
-    requests: 150Gi
+    requests: 250Gi
     storageClassName: zfs-nvmeof
   # The size becomes the dataset's ZFS refquota, and on lake that is NOT real
   # bytes: lake was created 4-wide, so ZFS still reports space at the 4-wide

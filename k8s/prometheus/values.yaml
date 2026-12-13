@@ -30,7 +30,7 @@ kube-prometheus-stack:
             storageClassName: zfs-nvmeof
             resources:
               requests:
-                storage: 150Gi
+                storage: 300Gi
 
       retention: 90d
 
