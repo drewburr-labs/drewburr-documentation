@@ -42,7 +42,7 @@ craftycontroller:
       accessModes:
         - ReadWriteOnce
       mountPath: /crafty/logs
-      requests: 1Gi
+      requests: 2Gi
       storageClassName: zfs-nvmeof
     crafty-home:
       enabled: false
