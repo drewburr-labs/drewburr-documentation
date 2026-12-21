@@ -6,7 +6,9 @@ metadata:
   labels:
     app.kubernetes.io/name: game-relay
 spec:
-  # Rooms live in memory: exactly one replica, and never two at once.
+  # Rooms live in memory: exactly one replica, and never two at once. On a
+  # restart the old pod sends its players off (up to 6 s, well inside the
+  # default 30 s grace period) and the new one puts their rooms back together.
   replicas: 1
   strategy:
     type: Recreate
@@ -32,6 +34,12 @@ spec:
             # args replace the image's CMD, so metrics must be asked for here too.
             - --port={{ .Values.port }}
             - --metrics-port={{ .Values.metricsPort }}
+          env:
+            - name: RELAY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: relay-key
+                  key: key
           ports:
             - name: relay
               containerPort: {{ .Values.port }}

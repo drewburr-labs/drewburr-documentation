@@ -12,6 +12,11 @@ port: 24680
 # ClusterIP relay-metrics Service, never the LoadBalancer or the port forward.
 metricsPort: 24681
 
+# Signs players' seats, so games carry on after the relay restarts. Created by
+# hand in shared-secrets (see templates/key-externalsecret.yaml).
+keySecret:
+  sourceKey: game-relay-key
+
 serviceMonitor:
   interval: 30s
   scrapeTimeout: 10s
