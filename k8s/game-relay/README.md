@@ -2,11 +2,12 @@
 
 Room-code relay for online games, from
 [drewburr-labs/game-relay](https://github.com/drewburr-labs/game-relay). Saucer
-Showdown plays through it. Stateless, one replica, UDP only.
+Showdown plays through it. Nothing on disk, one replica, UDP only.
 
 | Piece | Value |
 |---|---|
 | Image | `ghcr.io/drewburr-labs/game-relay` (public), `latest` with `imagePullPolicy: Always` |
+| Key | `RELAY_KEY`, from Secret `relay-key`, copied by ESO from `game-relay-key` in `shared-secrets` |
 | Service | `LoadBalancer` `relay`, MetalLB `192.168.4.68`, `udp/24680`, `externalTrafficPolicy: Local` |
 | DNS | `relay.drewburr.com` and `saucer.drewburr.com`, both CNAME `ip.drewburr.com`, created by external-dns (cloudflare-service) |
 | Metrics | `tcp/24681` (`/metrics`, `/healthz`) on ClusterIP `relay-metrics` only; ServiceMonitor `relay`, so Prometheus `job="relay-metrics"`, `namespace="game-relay"` |
@@ -23,8 +24,26 @@ after games use `relay.drewburr.com`. external-dns runs `upsert-only`, so
 removing it here won't delete the Cloudflare record; delete that by hand.
 
 To pick up a new image, restart the pod (ArgoCD: Restart on the Deployment).
-That only matters when `VERSION` in `relay_protocol.gd` changes (clients with
-another version are refused); the relay never reads game messages.
+Games newer than the relay are refused, so do that before releasing a game that
+uses a newer `VERSION` of `relay_protocol.gd`.
+
+## Restarts
+
+Games using protocol version 3 carry on after a restart: players reconnect
+within 60 s and the new pod rebuilds their rooms, as long as `RELAY_KEY` is the
+same. Version 2 games end when the pod stops.
+
+The key is made once, by hand, **before** this chart is synced with it:
+
+```sh
+kubectl -n shared-secrets create secret generic game-relay-key \
+  --from-literal=key="$(openssl rand -hex 32)"
+```
+
+Without it the sync stops at the ExternalSecret and the running relay stays up.
+To change the key, replace that secret, wait for ESO (up to 1 h) and restart the
+pod. That ends every game running at the time. Keep it secret: whoever has it
+can take a player's place in a room.
 
 ## History
 
