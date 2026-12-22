@@ -16,6 +16,7 @@ metadata:
     {{- include "bookshelf.labels" . | nindent 4 }}
 spec:
   schedule: {{ .Values.reconciler.schedule | quote }}
+  suspend: false
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
