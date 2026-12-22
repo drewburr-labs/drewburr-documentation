@@ -55,10 +55,15 @@ spec:
             {{- toYaml . | nindent 12 }}
             {{- end }}
           ports:
+            {{- $seenPorts := dict }}
             {{- range .Values.services }}
+            {{- $portKey := printf "%v/%v" .port .protocol }}
+            {{- if not (hasKey $seenPorts $portKey) }}
+            {{- $_ := set $seenPorts $portKey true }}
             - containerPort: {{ .port }}
               protocol: {{ .protocol }}
               name: {{ .name }}
+            {{- end }}
             {{- end }}
           {{ with .Values.command }}
           command:
