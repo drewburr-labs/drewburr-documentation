@@ -16,7 +16,6 @@ metadata:
     {{- include "bookshelf.labels" . | nindent 4 }}
 spec:
   schedule: {{ .Values.reconciler.schedule | quote }}
-  # Explicit so ArgoCD flags an out-of-band suspend as drift (the 2026-09 storage move left these suspended for months).
   suspend: false
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
