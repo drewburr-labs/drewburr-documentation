@@ -6,12 +6,17 @@ metadata:
   labels:
     app.kubernetes.io/name: game-relay
 spec:
-  # Rooms live in memory: exactly one replica, and never two at once. On a
-  # restart the old pod sends its players off (up to 6 s, well inside the
-  # default 30 s grace period) and the new one puts their rooms back together.
+  # One replica: a room lives on one relay, and the LoadBalancer can't tell
+  # which. On a restart the new pod starts first, then the old one gets
+  # SIGTERM, tells its players to reconnect (up to 6 s, well inside the default
+  # 30 s grace period) and their new connections reach the new pod, which puts
+  # their rooms back together from their signed seats.
   replicas: 1
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: game-relay
@@ -20,6 +25,19 @@ spec:
       labels:
         app.kubernetes.io/name: game-relay
     spec:
+      # Start the new pod on the old one's node. With externalTrafficPolicy
+      # Local, MetalLB announces the IP only from a node with a ready relay;
+      # elsewhere, the IP would move as soon as the old pod stops being ready,
+      # and the players it's still handing over would be cut off.
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: game-relay
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
