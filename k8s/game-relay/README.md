@@ -39,8 +39,12 @@ reconnect, not for an image pull and a start. The old pod keeps its players'
 existing connections for its last few seconds (Cilium sends established flows
 to a terminating pod); new connections go to the new one. Both pods should be
 on the same node (the Deployment asks for that), because MetalLB moves the IP
-to wherever the ready pod is. If they end up apart, players still get back in,
-but only after their 20 to 30 s timeout, and their games resync.
+to wherever the ready pod is. If they end up apart, the IP moves as soon as
+the old pod stops being ready, and the players' answers to its handover go to
+the new pod, which drops them. Their games still get back in, but only after
+the client's 10 s wait for the handover, and they're told packets may have
+been lost (Saucer Showdown resyncs). Version 2 games find out after their 20
+to 30 s timeout, and end.
 
 For a moment, while the old pod stops, someone joining by code can reach the
 new pod before the room has moved and be told there's no such game. Trying
