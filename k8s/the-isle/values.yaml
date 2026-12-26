@@ -1,0 +1,26 @@
+---
+# https://github.com/Auhrus/theisle-evrima-docker-server
+image:
+  repository: ghcr.io/auhrus/theisleevrima
+  digest: sha256:e6f5f89ae1b2a7345c3106cc8570acf2e5b1d334f0a2cb990e5ca85bae36a179
+
+steamBranch: evrima
+updateOnStart: true
+timezone: America/New_York
+
+passwordSecret:
+  sourceKey: the-isle-server
+
+service:
+  loadBalancerIP: 192.168.4.70
+
+persistence:
+  storageClassName: zfs-nvmeof
+  size: 20Gi
+
+resources:
+  requests:
+    cpu: 1
+    memory: 4Gi
+  limits:
+    memory: 10Gi

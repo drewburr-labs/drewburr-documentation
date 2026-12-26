@@ -1,0 +1,23 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: the-isle
+  labels:
+    app.kubernetes.io/name: the-isle
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: {{ .Values.service.loadBalancerIP | quote }}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: the-isle
+  ports:
+    - name: game
+      port: 7777
+      targetPort: game
+      protocol: UDP
+    - name: queue
+      port: 10000
+      targetPort: queue
+      protocol: TCP
