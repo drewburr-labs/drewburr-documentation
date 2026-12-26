@@ -14,6 +14,7 @@ Documentation related to the drewburr.com environment.
 - [qBittorrent over VPN: routing, port forward, UniFi gotchas](k8s/plex/qbittorrent/README.md)
 - [APC UPS monitoring: SNMP exporter, card setup and gotchas](k8s/apc-ups-exporter/README.md)
 - [Fluxer chat: one-pod deploy, voice port-forwards, upgrade caveats](k8s/fluxer/README.md)
+- [The Isle (Evrima) game server: password, config, port forwards](k8s/the-isle/README.md)
 
 ## Environment Overview
 

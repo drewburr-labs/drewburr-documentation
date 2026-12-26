@@ -1,0 +1,6 @@
+---
+apiVersion: v2
+name: the-isle
+description: The Isle (Evrima) dedicated server
+type: application
+version: 0.1.0
